@@ -25,7 +25,20 @@ describe("Monthly cron authentication", () => {
     const response = await GET(
       new Request("https://app.router.so/api/cron", {
         headers: { authorization: "Bearer undefined" },
-      }) as never
+      })
+    );
+
+    expect(response.status).toBe(500);
+    expect(mocks.clearLeadCount).not.toHaveBeenCalled();
+  });
+
+  it("does no work when CRON_SECRET is whitespace", async () => {
+    process.env.CRON_SECRET = "   ";
+
+    const response = await GET(
+      new Request("https://app.router.so/api/cron", {
+        headers: { authorization: "Bearer" },
+      })
     );
 
     expect(response.status).toBe(500);
@@ -38,7 +51,7 @@ describe("Monthly cron authentication", () => {
     const response = await GET(
       new Request("https://app.router.so/api/cron", {
         headers: { authorization: "Bearer " },
-      }) as never
+      })
     );
 
     expect(response.status).toBe(500);
@@ -51,7 +64,7 @@ describe("Monthly cron authentication", () => {
     const response = await GET(
       new Request("https://app.router.so/api/cron", {
         headers: { authorization: "Bearer no" },
-      }) as never
+      })
     );
 
     expect(response.status).toBe(401);
@@ -64,7 +77,7 @@ describe("Monthly cron authentication", () => {
     const response = await GET(
       new Request("https://app.router.so/api/cron", {
         headers: { authorization: "Bearer monthly-secret" },
-      }) as never
+      })
     );
 
     expect(response.status).toBe(200);

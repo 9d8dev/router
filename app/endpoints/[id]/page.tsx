@@ -219,9 +219,8 @@ export default async function Page({
                 <CopyButton text={`Fail URL: ${endpointData?.failUrl}`} />
               </pre>
               <p className="text-red-400 text-xs">
-                Currently no authentication is required to post leads from a
-                form. However, we will be adding a client-side token that users
-                will be required to add to their forms as a hidden input field.
+                This request requires the same bearer token as the POST API.
+                A browser form that cannot send that header is rejected.
               </p>
             </>
           )}

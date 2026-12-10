@@ -117,6 +117,53 @@ describe("GET /api/endpoints/[id]", () => {
     expect(response.headers.get("location")).toBe("https://app.router.so/success");
   });
 
+  it("uses the configured fail URL when validation fails", async () => {
+    mocks.getPostingEndpointById.mockResolvedValue({
+      ...endpoint,
+      failUrl: "https://tenant.example/nope",
+    });
+    mocks.acceptLead.mockRejectedValue(new LeadValidationError({ email: ["invalid"] }));
+
+    const response = await GET(
+      getRequest({
+        authorization: "Bearer endpoint-token",
+        referer: "https://evil.example/phish",
+      }),
+      { params: Promise.resolve({ id: "ep_1" }) }
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("https://tenant.example/nope");
+  });
+
+  it("ignores a protocol-relative success URL", async () => {
+    mocks.getPostingEndpointById.mockResolvedValue({
+      ...endpoint,
+      successUrl: "//evil.example/phish",
+    });
+
+    const response = await GET(
+      getRequest({ authorization: "Bearer endpoint-token" }),
+      { params: Promise.resolve({ id: "ep_1" }) }
+    );
+
+    expect(response.headers.get("location")).toBe("https://app.router.so/success");
+  });
+
+  it("ignores a non-http success URL", async () => {
+    mocks.getPostingEndpointById.mockResolvedValue({
+      ...endpoint,
+      successUrl: "javascript:alert(1)",
+    });
+
+    const response = await GET(
+      getRequest({ authorization: "Bearer endpoint-token" }),
+      { params: Promise.resolve({ id: "ep_1" }) }
+    );
+
+    expect(response.headers.get("location")).toBe("https://app.router.so/success");
+  });
+
   it("ignores Referer when validation fails and no fail URL is set", async () => {
     mocks.acceptLead.mockRejectedValue(new LeadValidationError({ email: ["invalid"] }));
 

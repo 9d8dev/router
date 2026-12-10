@@ -21,6 +21,7 @@ import {
   type EnterpriseLeadContract,
   type RouterPlan,
 } from "./entitlements";
+import { vetWebhookUrl, webhookLogMessage, webhookRuntime } from "./safe-webhook";
 import type { FormPlacement } from "./submission-token";
 import {
   crossedUsageThresholds,
@@ -112,34 +113,36 @@ async function deliverWebhook(input: {
   url: string;
   values: Record<string, unknown>;
 }, database: typeof db): Promise<void> {
+  const vetted = await vetWebhookUrl(input.url);
+  if (!vetted.ok) {
+    await recordWebhookLog({
+      endpointId: input.endpointId,
+      type: "error",
+      message: webhookLogMessage({ delivered: false }),
+    }, database);
+    return;
+  }
+
   try {
-    const response = await fetch(input.url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input.values),
-      signal: AbortSignal.timeout(3_000),
-    });
-    if (!response.ok) {
-      const message = (await response.text()).slice(0, 2_000) || `HTTP ${response.status}`;
+    const response = await webhookRuntime.request(vetted.target, JSON.stringify(input.values));
+    if (response.status < 200 || response.status >= 300) {
       await recordWebhookLog({
         endpointId: input.endpointId,
         type: "error",
-        message: { error: message },
+        message: webhookLogMessage({ delivered: false, status: response.status }),
       }, database);
       return;
     }
     await recordWebhookLog({
       endpointId: input.endpointId,
       type: "success",
-      message: { success: true, url: input.url },
+      message: webhookLogMessage({ delivered: true, url: input.url }),
     }, database);
-  } catch (error) {
+  } catch {
     await recordWebhookLog({
       endpointId: input.endpointId,
       type: "error",
-      message: {
-        error: error instanceof Error ? error.message.slice(0, 2_000) : "Webhook failed.",
-      },
+      message: webhookLogMessage({ delivered: false }),
     }, database);
   }
 }
