@@ -113,7 +113,8 @@ async function deliverWebhook(input: {
   url: string;
   values: Record<string, unknown>;
 }, database: typeof db): Promise<void> {
-  const vetted = await vetWebhookUrl(input.url);
+  const deadline = AbortSignal.timeout(3_000);
+  const vetted = await vetWebhookUrl(input.url, webhookRuntime.lookup, deadline);
   if (!vetted.ok) {
     await recordWebhookLog({
       endpointId: input.endpointId,
@@ -124,7 +125,11 @@ async function deliverWebhook(input: {
   }
 
   try {
-    const response = await webhookRuntime.request(vetted.target, JSON.stringify(input.values));
+    const response = await webhookRuntime.request(
+      vetted.target,
+      JSON.stringify(input.values),
+      deadline,
+    );
     if (response.status < 200 || response.status >= 300) {
       await recordWebhookLog({
         endpointId: input.endpointId,

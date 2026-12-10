@@ -48,6 +48,8 @@ const blockedUrls = [
   "http://[fe80::1]/",
   "http://[2002:7f00:1::]/",
   "http://[64:ff9b::7f00:1]/",
+  "http://[64:ff9b:1::a00:1]/",
+  "http://[64:ff9b:1:db8::808:808]/",
   "http://[2001:0:0:0:0:0:80ff:fffe]/",
   "http://localhost/",
   "http://localhost./",
@@ -117,6 +119,15 @@ describe("vetWebhookUrl", () => {
         addresses: [publicAddress, v6],
       },
     });
+  });
+
+  it("stops a slow lookup when the deadline has passed", async () => {
+    const result = await vetWebhookUrl(
+      "https://hooks.example.com/router",
+      () => new Promise(() => {}),
+      AbortSignal.timeout(30),
+    );
+    expect(result).toEqual({ ok: false, reason: "blocked" });
   });
 
   it("blocks a hostname that does not resolve", async () => {

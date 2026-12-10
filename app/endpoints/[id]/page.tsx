@@ -72,20 +72,6 @@ export default async function Page({
     body: JSON.stringify(${schemaString})
   })`;
 
-  const exampleForm = `<form action="${url}" method="GET">
-    ${schema.map(
-      (field) =>
-        `<input type="${
-          field.value === "boolean"
-            ? "checkbox"
-            : field.value === "number"
-            ? "number"
-            : "text"
-        }" name="${field.key}" />`
-    )}
-    <button type="submit" value="Submit" />
-  </form>`;
-
   const shadcnForm = generateShadcnForm(schema);
 
   return (
@@ -175,39 +161,14 @@ export default async function Page({
           {endpointData?.formEnabled && (
             <>
               <h3>Post via HTML Form</h3>
-              <p>Add the following URL to the form action attribute:</p>
-              <pre className="relative">
-                {url} <CopyButton text={url} />
-              </pre>
-              <p>Your HTML form element should look like this:</p>
-              <pre className="relative">
-                {`<form action="${url}" method="GET">`}{" "}
-                <CopyButton text={`<form action="${url}" method="GET">`} />
-              </pre>
-              <span className="text-sm text-muted-foreground">
-                Make sure to use GET as the HTTP method.
-              </span>
               <p>
-                Add an input element for each of the elements in your schema.
-                The name of the field should correspond to the name attribute on
-                the HTML input.
+                A native HTML form cannot send the bearer token this endpoint
+                requires. Use the POST request above.
               </p>
-              <p>Your form should look something like this:</p>
-              <pre className="relative">
-                {exampleForm} <CopyButton text={exampleForm} />
-              </pre>
               <Separator />
               <p className="text-sm text-muted-foreground">
-                Ensure that your redirect URLs are set to your desired URLs
-                within the endpoint. Upon successful or failed submission, the
-                user will be redirected to these URLs. The best experience for
-                the user is to provide some sort of client-side validation on
-                your inputs so that the user cannot submit the form until all
-                inputs are valid. Router.so only does server-side validation.{" "}
-                <span className="text-red-500">
-                  Please ensure you add validation on the client for the best
-                  user experience.
-                </span>
+                If a client does send that token, success and failure redirect
+                to the URLs configured on this endpoint.
               </p>
               <p>Success and fail URLs for this endpoint:</p>
               <pre className="relative">

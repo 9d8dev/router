@@ -38,7 +38,11 @@ export async function lookupPublicAddresses(hostname: string): Promise<ResolvedA
 
 export const webhookRuntime: {
   lookup: AddressLookup;
-  request: (target: PublicWebhookTarget, body: string) => Promise<{ status: number }>;
+  request: (
+    target: PublicWebhookTarget,
+    body: string,
+    signal?: AbortSignal,
+  ) => Promise<{ status: number }>;
 } = {
   lookup: lookupPublicAddresses,
   request: sendWebhookRequest,
@@ -54,6 +58,7 @@ export function isBlockedAddress(address: string): boolean {
 export async function vetWebhookUrl(
   raw: string,
   resolve: AddressLookup = webhookRuntime.lookup,
+  signal?: AbortSignal,
 ): Promise<VetWebhookResult> {
   let url: URL;
   try {
@@ -80,7 +85,7 @@ export async function vetWebhookUrl(
 
   let addresses: readonly ResolvedAddress[];
   try {
-    addresses = await resolve(url.hostname);
+    addresses = await resolveWithin(resolve, url.hostname, signal);
   } catch {
     return { ok: false, reason: "blocked" };
   }
@@ -93,6 +98,7 @@ export async function vetWebhookUrl(
 export function sendWebhookRequest(
   target: PublicWebhookTarget,
   body: string,
+  signal: AbortSignal = AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
 ): Promise<{ status: number }> {
   if (target.addresses.length === 0) {
     return Promise.reject(new Error("Webhook target has no address."));
@@ -108,7 +114,7 @@ export function sendWebhookRequest(
       "Content-Length": bodyBuffer.length,
     },
     lookup: pinnedLookup(target.addresses),
-    signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
+    signal,
   };
   if (isIP(hostname) === 0) options.servername = hostname;
 
@@ -129,6 +135,29 @@ export function webhookLogMessage(
   if (outcome.delivered) return { success: true, url: outcome.url };
   if (outcome.status === undefined) return { error: "Webhook request failed." };
   return { error: "Webhook request failed.", status: outcome.status };
+}
+
+function resolveWithin(
+  resolve: AddressLookup,
+  hostname: string,
+  signal?: AbortSignal,
+): Promise<readonly ResolvedAddress[]> {
+  if (!signal) return Promise.resolve(resolve(hostname));
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise((resolvePromise, reject) => {
+    const onAbort = () => reject(signal.reason);
+    signal.addEventListener("abort", onAbort, { once: true });
+    Promise.resolve(resolve(hostname)).then(
+      (addresses) => {
+        signal.removeEventListener("abort", onAbort);
+        resolvePromise(addresses);
+      },
+      (error: unknown) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(error);
+      },
+    );
+  });
 }
 
 function pinnedLookup(addresses: readonly ResolvedAddress[]): LookupFunction {
@@ -184,6 +213,16 @@ function blockedIpv6(address: string): boolean {
   if (bytes.every((byte) => byte === 0)) return true;
   if (bytes[0] === 0x20 && bytes[1] === 0x01 && bytes[2] === 0x00 && bytes[3] === 0x00) return true;
   if (isPrefix(bytes, [0x00, 0x64, 0xff, 0x9b, 0, 0, 0, 0, 0, 0, 0, 0])) return true;
+  if (
+    bytes[0] === 0x00 &&
+    bytes[1] === 0x64 &&
+    bytes[2] === 0xff &&
+    bytes[3] === 0x9b &&
+    bytes[4] === 0x00 &&
+    bytes[5] === 0x01
+  ) {
+    return true;
+  }
   const embedded = embeddedIpv4(bytes);
   if (embedded) return blockedIpv4(embedded);
   if ((bytes[0] & 0xfe) === 0xfc) return true;
