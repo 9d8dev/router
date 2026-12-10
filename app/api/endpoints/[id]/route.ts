@@ -15,6 +15,28 @@ import {
 
 const MAX_BODY_BYTES = 64 * 1024;
 
+function endpointBearer(request: Request): string | null {
+  const authorization = request.headers.get("authorization");
+  if (!authorization?.startsWith("Bearer ")) return null;
+  return authorization.slice("Bearer ".length);
+}
+
+function redirectUrl(
+  configured: string | null,
+  fallbackPath: "/success" | "/fail",
+  requestUrl: string,
+): URL {
+  const fallback = new URL(fallbackPath, requestUrl);
+  if (!configured) return fallback;
+  try {
+    const target = new URL(configured);
+    if (target.protocol === "http:" || target.protocol === "https:") return target;
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
+
 function errorResponse(error: unknown): NextResponse {
   if (error instanceof LeadValidationError) {
     return NextResponse.json(
@@ -47,8 +69,8 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const authorization = request.headers.get("authorization");
-  if (!authorization?.startsWith("Bearer ")) {
+  const presented = endpointBearer(request);
+  if (presented === null) {
     return NextResponse.json(
       { message: "Unauthorized. No valid bearer token provided." },
       { status: 401 }
@@ -60,7 +82,7 @@ export async function POST(
     if (!endpoint) {
       return NextResponse.json({ message: "Endpoint not found." }, { status: 404 });
     }
-    if (endpoint.token !== authorization.slice("Bearer ".length)) {
+    if (endpoint.token !== presented) {
       return NextResponse.json(
         { message: "Unauthorized. Invalid token provided." },
         { status: 401 }
@@ -91,13 +113,26 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const referer = request.headers.get("referer");
+  const presented = endpointBearer(request);
+  if (presented === null) {
+    return NextResponse.json(
+      { message: "Unauthorized. No valid bearer token provided." },
+      { status: 401 }
+    );
+  }
+
   let endpoint: Awaited<ReturnType<typeof getPostingEndpointById>> | undefined;
 
   try {
     endpoint = await getPostingEndpointById(id);
     if (!endpoint) {
       return NextResponse.json({ message: "Endpoint not found." }, { status: 404 });
+    }
+    if (endpoint.token !== presented) {
+      return NextResponse.json(
+        { message: "Unauthorized. Invalid token provided." },
+        { status: 401 }
+      );
     }
 
     const rawValues = constructBodyFromURLParameters(
@@ -109,14 +144,10 @@ export async function GET(
     );
 
     await acceptLead({ endpointId: id, values, placement: "legacy_html" });
-    return NextResponse.redirect(
-      new URL(endpoint.successUrl || referer || "/success", request.url)
-    );
+    return NextResponse.redirect(redirectUrl(endpoint.successUrl, "/success", request.url));
   } catch (error) {
     if (endpoint && error instanceof LeadValidationError) {
-      return NextResponse.redirect(
-        new URL(endpoint.failUrl || referer || "/fail", request.url)
-      );
+      return NextResponse.redirect(redirectUrl(endpoint.failUrl, "/fail", request.url));
     }
     return errorResponse(error);
   }

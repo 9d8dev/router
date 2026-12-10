@@ -32,6 +32,7 @@ import {
   LeadCapacityError,
   LeadStaleRevisionError,
 } from "../lib/forms/lead-acceptance";
+import { webhookRuntime } from "../lib/forms/safe-webhook";
 import {
   createWordPressConnectionForUser,
   WordPressConnectionExistsError,
@@ -517,25 +518,32 @@ suite("Forms PostgreSQL integration through production services", () => {
         updatedAt: new Date(),
       })
       .returning({ id: endpoints.id });
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValue(new Response(null, { status: 204 }));
+    const lookup = webhookRuntime.lookup;
+    const request = webhookRuntime.request;
+    webhookRuntime.lookup = async () => [{ address: "93.184.216.34", family: 4 }];
+    const requestMock = vi.fn(async () => ({ status: 204 }));
+    webhookRuntime.request = requestMock;
 
-    const accepted = await acceptLead({
-      endpointId: endpoint.id,
-      placement: "headless",
-      values: { name: "Grace Hopper", score: 4 },
-    }, new Date(), serviceDatabase);
+    try {
+      const accepted = await acceptLead({
+        endpointId: endpoint.id,
+        placement: "headless",
+        values: { name: "Grace Hopper", score: 4 },
+      }, new Date(), serviceDatabase);
 
-    expect(accepted.leadId).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledWith(
-      "https://hooks.example.com/router",
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify({ name: "Grace Hopper", score: 4 }),
-      })
-    );
-    fetchMock.mockRestore();
+      expect(accepted.leadId).toBeTruthy();
+      expect(requestMock).toHaveBeenCalledWith(
+        {
+          href: "https://hooks.example.com/router",
+          addresses: [{ address: "93.184.216.34", family: 4 }],
+        },
+        JSON.stringify({ name: "Grace Hopper", score: 4 }),
+        expect.any(AbortSignal),
+      );
+    } finally {
+      webhookRuntime.lookup = lookup;
+      webhookRuntime.request = request;
+    }
   });
 
   it("keeps an accepted lead successful when post-commit webhook logging fails", async () => {
@@ -552,9 +560,10 @@ suite("Forms PostgreSQL integration through production services", () => {
         updatedAt: new Date(),
       })
       .returning({ id: endpoints.id });
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValue(new Response(null, { status: 204 }));
+    const lookup = webhookRuntime.lookup;
+    const request = webhookRuntime.request;
+    webhookRuntime.lookup = async () => [{ address: "93.184.216.34", family: 4 }];
+    webhookRuntime.request = async () => ({ status: 204 });
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
 
     await pool.query(`
@@ -592,7 +601,8 @@ suite("Forms PostgreSQL integration through production services", () => {
     } finally {
       await pool.query('DROP TRIGGER reject_webhook_logs ON "log"');
       await pool.query("DROP FUNCTION reject_webhook_logs()");
-      fetchMock.mockRestore();
+      webhookRuntime.lookup = lookup;
+      webhookRuntime.request = request;
       consoleError.mockRestore();
     }
   });

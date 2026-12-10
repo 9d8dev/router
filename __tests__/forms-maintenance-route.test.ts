@@ -33,14 +33,42 @@ describe("Forms maintenance route authentication", () => {
     delete process.env.CRON_SECRET;
   });
 
+  it("fails closed when CRON_SECRET is empty", async () => {
+    process.env.CRON_SECRET = "   ";
+
+    const response = await GET(
+      new Request("https://app.router.so/api/cron/forms-maintenance", {
+        headers: { authorization: "Bearer" },
+      })
+    );
+
+    expect(response.status).toBe(503);
+    expect(mocks.pruneFormRateBuckets).not.toHaveBeenCalled();
+  });
+
   it("fails closed when CRON_SECRET is not configured", async () => {
     const response = await GET(
       new Request("https://app.router.so/api/cron/forms-maintenance", {
         headers: { authorization: "Bearer undefined" },
-      }) as never
+      })
     );
 
     expect(response.status).toBe(503);
+    expect(mocks.pruneFormRateBuckets).not.toHaveBeenCalled();
+    expect(mocks.retryPendingUsageNotifications).not.toHaveBeenCalled();
+    expect(mocks.retryPendingPublishedFormInvalidations).not.toHaveBeenCalled();
+  });
+
+  it("rejects a wrong secret without running maintenance", async () => {
+    process.env.CRON_SECRET = "maintenance-secret";
+
+    const response = await GET(
+      new Request("https://app.router.so/api/cron/forms-maintenance", {
+        headers: { authorization: "Bearer other-secret" },
+      })
+    );
+
+    expect(response.status).toBe(401);
     expect(mocks.pruneFormRateBuckets).not.toHaveBeenCalled();
     expect(mocks.retryPendingUsageNotifications).not.toHaveBeenCalled();
     expect(mocks.retryPendingPublishedFormInvalidations).not.toHaveBeenCalled();
@@ -61,7 +89,7 @@ describe("Forms maintenance route authentication", () => {
     const response = await GET(
       new Request("https://app.router.so/api/cron/forms-maintenance", {
         headers: { authorization: "Bearer maintenance-secret" },
-      }) as never
+      })
     );
 
     expect(response.status).toBe(200);

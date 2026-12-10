@@ -1,15 +1,14 @@
-import type { NextRequest } from "next/server";
+import { configuredCronSecret, cronAuthorizationMatches } from "@/lib/cron/authorize";
 import { pruneFormRateBuckets } from "@/lib/forms/rate-limit";
 import { retryPendingUsageNotifications } from "@/lib/forms/usage-notifications";
 import { retryPendingPublishedFormInvalidations } from "@/lib/forms/cache";
 
-export async function GET(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET;
+export async function GET(request: Request) {
+  const cronSecret = configuredCronSecret(process.env.CRON_SECRET);
   if (!cronSecret) {
     return new Response("Maintenance is not configured", { status: 503 });
   }
-  const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${cronSecret}`) {
+  if (!cronAuthorizationMatches(request.headers.get("authorization"), cronSecret)) {
     return new Response("Unauthorized", { status: 401 });
   }
 

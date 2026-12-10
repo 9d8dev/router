@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+import { configuredCronSecret, cronAuthorizationMatches } from "@/lib/cron/authorize";
 import { clearLeadCount } from "@/lib/data/users";
 
 /**
@@ -9,9 +9,12 @@ import { clearLeadCount } from "@/lib/data/users";
  * This is not needed for the self-hosted version of the app
  * Authenticated with a secret key -> https://vercel.com/docs/cron-jobs/manage-cron-jobs#securing-cron-jobs
  */
-export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+export async function GET(request: Request) {
+  const cronSecret = configuredCronSecret(process.env.CRON_SECRET);
+  if (!cronSecret) {
+    return new Response("Cron is not configured", { status: 500 });
+  }
+  if (!cronAuthorizationMatches(request.headers.get("authorization"), cronSecret)) {
     return new Response("Unauthorized", {
       status: 401,
     });
