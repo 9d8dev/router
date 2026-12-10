@@ -538,6 +538,7 @@ suite("Forms PostgreSQL integration through production services", () => {
           addresses: [{ address: "93.184.216.34", family: 4 }],
         },
         JSON.stringify({ name: "Grace Hopper", score: 4 }),
+        expect.any(AbortSignal),
       );
     } finally {
       webhookRuntime.lookup = lookup;

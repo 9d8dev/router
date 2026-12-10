@@ -163,26 +163,26 @@ export default async function Page({
               <h3>Post via HTML Form</h3>
               <p>
                 A native HTML form cannot send the bearer token this endpoint
-                requires. Use the POST request above.
+                requires. Call the POST API from your server. POST returns JSON.
               </p>
               <Separator />
               <p className="text-sm text-muted-foreground">
-                If a client does send that token, success and failure redirect
-                to the URLs configured on this endpoint.
+                An authenticated GET redirects to the URLs below. When a URL is
+                unset, the redirect stays on this site at /success or /fail.
               </p>
               <p>Success and fail URLs for this endpoint:</p>
               <pre className="relative">
-                {`Success URL: ${endpointData?.successUrl}`}{" "}
-                <CopyButton text={`Success URL: ${endpointData?.successUrl}`} />
+                {`Success URL: ${endpointData?.successUrl || "/success"}`}{" "}
+                <CopyButton
+                  text={`Success URL: ${endpointData?.successUrl || "/success"}`}
+                />
               </pre>
               <pre className="relative">
-                {`Fail URL: ${endpointData?.failUrl}`}{" "}
-                <CopyButton text={`Fail URL: ${endpointData?.failUrl}`} />
+                {`Fail URL: ${endpointData?.failUrl || "/fail"}`}{" "}
+                <CopyButton
+                  text={`Fail URL: ${endpointData?.failUrl || "/fail"}`}
+                />
               </pre>
-              <p className="text-red-400 text-xs">
-                This request requires the same bearer token as the POST API.
-                A browser form that cannot send that header is rejected.
-              </p>
             </>
           )}
         </Craft.Main>
