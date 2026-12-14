@@ -38,6 +38,9 @@ importers:
       '@json2csv/plainjs':
         specifier: ^7.0.8
         version: 7.0.8
+      '@mockatoo/connect-authjs':
+        specifier: ^0.4.1
+        version: 0.4.1(@auth/core@0.41.3)
       '@next/env':
         specifier: ^15.5.25
         version: 15.5.25
@@ -1364,6 +1367,14 @@ packages:
 
   '@kwsites/promise-deferred@1.1.1':
     resolution: {integrity: sha512-GaHYm+c0O9MjZRu0ongGBRbinu8gVAMd2UZjji6jVmqKtZluZnptXGWhz1E8j8D2HJ3f/yMxKAUC0b+57wncIw==}
+
+  '@mockatoo/connect-authjs@0.4.1':
+    resolution: {integrity: sha512-QUsKNva/AdyT8XU/MOlhcs4o9RRN4SFGbBzvvfiOrv+0Dftg5Zwyge4Dr6K4HqJ4zF2Zqwd5wppZaxymBzeXPA==}
+    peerDependencies:
+      '@auth/core': '>=0.32.0'
+    peerDependenciesMeta:
+      '@auth/core':
+        optional: true
 
   '@napi-rs/lzma-linux-x64-gnu@1.5.1':
     resolution: {integrity: sha512-oTXEIha4SsuXdTA4Iyskj0kpdx2yVXdhd75c2v3xGrHFfVMsbhTPZU/nMPL4sWKo4pBHm3aucLaqGlF696dTyQ==}
@@ -3784,6 +3795,7 @@ packages:
   eslint@9.39.5:
     resolution: {integrity: sha512-DgZS62aPLXKlnxILS/AYCoRvHaZeXceIzlXPkkGGzJWSow1aEk0lbTlxUSlyjC8jcaKxAdOnTDz+o1JFSBsyjw==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    deprecated: This version is no longer supported. Please see https://eslint.org/version-support for other options.
     hasBin: true
     peerDependencies:
       jiti: '*'
@@ -5133,6 +5145,7 @@ packages:
   recharts@2.15.3:
     resolution: {integrity: sha512-EdOPzTwcFSuqtvkDoaM5ws/Km1+WTAO2eizL7rqiG0V2UVhTnz0m7J2i0CjVPUCdEkZImaWvXLbZDS2H5t6GFQ==}
     engines: {node: '>=14'}
+    deprecated: 1.x and 2.x branches are no longer active. Bump to Recharts v3 to receive latest features and bugfixes. See https://github.com/recharts/recharts/wiki/3.0-migration-guide
     peerDependencies:
       react: ^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
       react-dom: ^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -6729,6 +6742,10 @@ snapshots:
       - supports-color
 
   '@kwsites/promise-deferred@1.1.1': {}
+
+  '@mockatoo/connect-authjs@0.4.1(@auth/core@0.41.3)':
+    optionalDependencies:
+      '@auth/core': 0.41.3
 
   '@napi-rs/lzma-linux-x64-gnu@1.5.1':
     optional: true

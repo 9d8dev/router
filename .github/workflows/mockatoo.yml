@@ -1,0 +1,37 @@
+name: Mockatoo GitHub sign-in
+
+on:
+  push:
+    branches: [mockatoo-router-github-signin-e2e]
+
+permissions:
+  contents: read
+
+jobs:
+  github-sign-in:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Explain credential-free run
+        env:
+          MOCKATOO_TEST_EMAIL: ${{ secrets.MOCKATOO_TEST_EMAIL }}
+          MOCKATOO_TEST_PASSWORD: ${{ secrets.MOCKATOO_TEST_PASSWORD }}
+        run: |
+          if [ -z "$MOCKATOO_TEST_EMAIL" ] || [ -z "$MOCKATOO_TEST_PASSWORD" ]; then
+            echo "::notice::MOCKATOO_TEST_EMAIL and MOCKATOO_TEST_PASSWORD are not configured; the full sign-in test will skip."
+          fi
+      - run: pnpm test:browser e2e/github-sign-in.spec.ts
+        env:
+          AUTH_SECRET: mockatoo-e2e-secret
+          POSTGRES_URL: postgres://unused:unused@localhost:5432/unused
+          MOCKATOO_TEST_EMAIL: ${{ secrets.MOCKATOO_TEST_EMAIL }}
+          MOCKATOO_TEST_PASSWORD: ${{ secrets.MOCKATOO_TEST_PASSWORD }}
