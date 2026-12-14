@@ -5,6 +5,7 @@ import type { NextAuthConfig } from "next-auth";
 import { User } from "next-auth";
 import Resend from "next-auth/providers/resend";
 import GitHub from "next-auth/providers/github";
+import { MockGitHub } from "@mockatoo/connect-authjs";
 import { authorizeRequest } from "./authorize";
 
 declare module "next-auth" {
@@ -26,7 +27,7 @@ export const config = {
       from: "info@router.so",
       // sendVerificationRequest, -> TODO: send custom email
     }),
-    GitHub, // optional GitHub provider
+    process.env.NODE_ENV === "production" ? GitHub : MockGitHub(),
   ],
   callbacks: {
     session({ session, token }) {
