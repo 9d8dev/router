@@ -20,6 +20,7 @@ import Image from "next/image";
 import { Header } from "@/components/parts/header";
 import { PageWrapper } from "@/components/parts/page-wrapper";
 import { getLeadData } from "@/lib/data/leads";
+import { formatLeadValue } from "@/lib/helpers/format-lead-value";
 import { notFound } from "next/navigation";
 
 const pageData = {
@@ -60,7 +61,7 @@ export default async function Page({
             {dataEntries.map(([key, value], index) => (
               <TableRow key={index}>
                 <TableCell>{key}</TableCell>
-                <TableCell>{value as React.ReactNode}</TableCell>
+                <TableCell>{formatLeadValue(value)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
