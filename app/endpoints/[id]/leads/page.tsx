@@ -21,6 +21,7 @@ import Image from "next/image";
 import { PageWrapper } from "@/components/parts/page-wrapper";
 import { Header } from "@/components/parts/header";
 import ExportCSV from "@/components/parts/export-csv";
+import { formatLeadValue } from "@/lib/helpers/format-lead-value";
 import { notFound } from "next/navigation";
 
 const pageData = {
@@ -63,7 +64,7 @@ export default async function Page({
                 <TableRow key={rowIndex}>
                   {schema.map((column) => (
                     <TableCell key={column.key}>
-                      {lead.data[column.key]}
+                      {formatLeadValue(lead.data[column.key])}
                     </TableCell>
                   ))}
                 </TableRow>
